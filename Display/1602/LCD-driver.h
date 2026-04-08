@@ -1,3 +1,7 @@
+#include <wiringPi.h>
+#include <stdio.h>
+#include <stdint.h>
+
 
 struct lcd{
   int rs;
@@ -7,7 +11,7 @@ struct lcd{
   int d5;
   int d6;
   int d7;
-  int backlight;
+  //int backlight;
 };
 
 struct lcd device;
@@ -17,6 +21,7 @@ struct lcd *lcd_ptr = &device;
 
 //pulses enable
 void pulse() {
+    delayMicroseconds(1);
     digitalWrite(lcd_ptr->e, HIGH);
     delayMicroseconds(1); // Essential for high-speed CPUs
     digitalWrite(lcd_ptr->e, LOW);
@@ -39,10 +44,11 @@ void out(uint8_t data){
   uint8_t low = data & 0x00F;
 
   WriteData(high);
+  delayMicroseconds(1);
   pulse();
-
   WriteData(low);
   pulse();
+  delayMicroseconds(50);
 }
 
 //handles RS pin triggering and sending full strings
@@ -62,15 +68,11 @@ void clear(){
   delay(2);
 }
 
-//sets brightness via PWM
-void brightness(int level){
-  pwmWrite(lcd_ptr->backlight, (1024 * level) / 100);
-}
 
 //set Cursor position
 void setCursor(uint8_t col, uint8_t row) {
     uint8_t address;
-    
+
     if (row == 0) {
         address = 0x80 + col;
     } else {
@@ -82,7 +84,7 @@ void setCursor(uint8_t col, uint8_t row) {
     delayMicroseconds(40);          // Standard command execution time
 }
 
-void initalize(int rs, int e, int d4, int d5, int d6, int d7,int backlight){
+void initalize(int rs, int e, int d4, int d5, int d6, int d7){
   //set variables
   lcd_ptr->rs = rs;
   lcd_ptr->e = e;
@@ -90,10 +92,10 @@ void initalize(int rs, int e, int d4, int d5, int d6, int d7,int backlight){
   lcd_ptr->d5 = d5;
   lcd_ptr->d6 = d6;
   lcd_ptr->d7 = d7;
-  lcd_ptr->backlight = backlight;
+  //lcd_ptr->backlight = backlight;
 
   //set pinMode for each pin
-  wiringPiSetup()
+  wiringPiSetup();
   pinMode(lcd_ptr->rs, OUTPUT);
   pinMode(lcd_ptr->e, OUTPUT);
   pinMode(lcd_ptr->d4, OUTPUT);
@@ -108,7 +110,7 @@ void initalize(int rs, int e, int d4, int d5, int d6, int d7,int backlight){
   WriteData(0x03);
   pulse();
   delay(5);
-  
+
   WriteData(0x03);
   pulse();
   delayMicroseconds(120);
@@ -129,6 +131,8 @@ void initalize(int rs, int e, int d4, int d5, int d6, int d7,int backlight){
   out(0x01); // clear display
   delay(2);
 }
+
+
 
 
 
